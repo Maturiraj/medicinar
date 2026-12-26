@@ -15,6 +15,7 @@ import { getUserPlan } from '@/lib/supabase/pricing'
 import MedicinarSkeleton from '@/components/medicinar/MedicinarSkeleton'
 import SkeletonNav from '@/components/ui/SkeletonNav'
 import { isDevBypass as matchesDevBypass } from '@/lib/auth/devBypass'
+import { spremnostUkljucena } from '@/components/medicinar/spremnostZastavica'
 
 export default function MedicinarDashboard() {
   const params = useParams()
@@ -198,11 +199,11 @@ export default function MedicinarDashboard() {
           {/* Right column — sidebar widgets */}
           <aside className="mm-aside">
             {/* Putting-rate estimator */}
-            <PuttingRateCard
+            {spremnostUkljucena() && <PuttingRateCard
               studij={studij}
               progress={progress}
               isPro={isPro}
-            />
+            />}
 
             {/* Leaderboard */}
             <LeaderboardWidget

@@ -1,4 +1,5 @@
 'use client'
+import { spremnostUkljucena } from './spremnostZastavica'
 import { Sk, SkGap } from '@/components/ui/Skeleton'
 import { AIBriefingSkeleton, PredmetProgressSkeleton, LeaderboardSkeleton, PuttingRateSkeleton } from '@/components/prijemni/skeletons/ComponentSkeletons'
 
@@ -99,7 +100,7 @@ export default function MedicinarSkeleton() {
 
         {/* Aside column */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <PuttingRateSkeleton/>
+          {spremnostUkljucena() && <PuttingRateSkeleton/>}
           <LeaderboardSkeleton/>
           {/* Quick links widget */}
           <div style={{ padding: '18px 20px', borderRadius: 14, background: 'var(--s1)', border: '1px solid var(--bdr)' }}>
