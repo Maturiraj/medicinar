@@ -7,9 +7,8 @@ import MedicinarDashboard from '@/app/medicinar/[studijId]/page.js?lang.jsx';
 vi.mock('next/navigation', () => { const r = { replace: vi.fn(), push: vi.fn() }; return { useRouter: () => r, useParams: () => ({ studijId: 'mef' }) }; });
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({
   auth: { getSession: async () => ({ data: { session: { user: { id: 'u1', email: 'ucenik@example.com' } } } }) },
-  from: () => { const u = { select: () => u, eq: () => u, maybeSingle: async () => ({ data: { id: 'mef', naziv: 'Medicina', fak_short: 'MEF', color: '#f00', predmeti: [] } }) }; return u; },
 }) }));
-vi.mock('@/lib/supabase/pricing', () => ({ getUserPlan: async () => 'pro' }));
+vi.mock('@/lib/prijemni/api', () => ({ getPrijemni: async () => ({ pristup: 'allowed', fakulteti: [{ studiji: [{ id: 'mef', naziv: 'Medicina', fak_short: 'MEF', color: '#f00', predmeti: [] }] }] }) }));
 vi.mock('@/lib/prijemni/medicinarMode', () => ({ addTarget: vi.fn(), getUserTargets: async () => [{ studij_id: 'mef' }], getPredmetProgress: async () => [], getLeaderboardStats: async () => null, getLatestBriefing: async () => null }));
 vi.mock('@/components/medicinar/PuttingRateCard', () => ({ default: () => <i>kartica spremnosti</i> }));
 vi.mock('@/components/medicinar/PredmetProgressCard', () => ({ default: () => null }));

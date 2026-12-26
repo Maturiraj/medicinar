@@ -11,10 +11,9 @@ import SimulatorLauncher from '@/components/medicinar/SimulatorLauncher'
 import PuttingRateCard from '@/components/medicinar/PuttingRateCard'
 import { addTarget, getUserTargets, getPredmetProgress, getLeaderboardStats, getLatestBriefing } from '@/lib/prijemni/medicinarMode'
 import MedicinarTour from '@/components/medicinar/MedicinarTour'
-import { getUserPlan } from '@/lib/supabase/pricing'
+import { getPrijemni } from '@/lib/prijemni/api'
 import MedicinarSkeleton from '@/components/medicinar/MedicinarSkeleton'
 import SkeletonNav from '@/components/ui/SkeletonNav'
-import { isDevBypass as matchesDevBypass } from '@/lib/auth/devBypass'
 import { spremnostUkljucena } from '@/components/medicinar/spremnostZastavica'
 
 export default function MedicinarDashboard() {
@@ -29,7 +28,7 @@ export default function MedicinarDashboard() {
     progress: [],
     leaderboard: null,
     briefing: null,
-    plan: 'free',
+    isPro: false,
     isTarget: false,
   })
   const [dodavanje, setDodavanje] = useState(null) // null | 'u tijeku' | 'greška'
@@ -53,15 +52,13 @@ export default function MedicinarDashboard() {
           return
         }
 
-        const [studijRes, targetsRes, plan] = await Promise.all([
-          supabase.from('studiji_view').select('*').eq('id', studijId).maybeSingle(),
-          getUserTargets(),
-          getUserPlan(),
-        ])
+        // Podatke i pravo na Pro (s istekom i obiteljskim planom) određuje poslužitelj.
+        const [prijemni, targetsRes] = await Promise.all([getPrijemni(), getUserTargets()])
+        const studij = prijemni.fakulteti.flatMap(f => f.studiji).find(s => s.id === studijId)
 
         if (cancelled) return
 
-        if (!studijRes.data) {
+        if (!studij) {
           router.replace('/prijemni')
           return
         }
@@ -69,7 +66,7 @@ export default function MedicinarDashboard() {
         const isTarget = targetsRes.some(t => t.studij_id === studijId)
 
         // Fetch progress — sve sekundarne pozive radimo paralelno i gracefully
-        const predmeti = (studijRes.data.predmeti || []).map(p => p.toLowerCase().split(' ')[0])
+        const predmeti = (studij.predmeti || []).map(p => p.toLowerCase().split(' ')[0])
         const [progressRes, leaderboardRes, briefingRes] = await Promise.all([
           getPredmetProgress(predmeti).catch(() => []),
           getLeaderboardStats(studijId).catch(() => null),
@@ -81,13 +78,12 @@ export default function MedicinarDashboard() {
         setState({
           loading: false,
           error: null,
-          studij: studijRes.data,
+          studij,
           progress: progressRes,
           leaderboard: leaderboardRes,
           briefing: briefingRes,
           isTarget,
-          plan,
-          _userEmail: session.user.email,
+          isPro: prijemni.pristup === 'allowed',
         })
       } catch (err) {
         if (cancelled) return
@@ -124,9 +120,8 @@ export default function MedicinarDashboard() {
     )
   }
 
-  const { studij, progress, leaderboard, plan, isTarget } = state
+  const { studij, progress, leaderboard, isPro, isTarget } = state
   const fakColor = studij.color
-  const isPro = plan === 'pro' || matchesDevBypass(state._userEmail)
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', position: 'relative', overflow: 'hidden' }}>
