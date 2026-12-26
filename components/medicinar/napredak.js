@@ -4,9 +4,11 @@ export const NEMA_PODATAKA = 'Još nema podataka'
 const broj = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))
 const udio = (dio, ukupno) => (broj(ukupno) > 0 && broj(dio) !== null ? Math.round((Number(dio) / Number(ukupno)) * 100) : null)
 
-/** Mjere jednog predmeta u postocima. Baza točnost upisuje kao 0 i prije prvog pokušaja, pa odlučuje broj pokušaja. */
+/** Mjere jednog predmeta u postocima. Baza točnost upisuje kao 0 i prije prvog pokušaja, pa uz
+ * broj pokušaja odlučuje on. Roditeljski pregled šalje samo postotak, null kad pokušaja nema. */
 export function mjere(p) {
-  const tocnost = broj(p?.vjezbe_total_attempts) > 0 ? broj(p.vjezbe_accuracy) : null
+  const bezPokusaja = !!p && 'vjezbe_total_attempts' in p && !(broj(p.vjezbe_total_attempts) > 0)
+  const tocnost = bezPokusaja ? null : broj(p?.vjezbe_accuracy)
   const simulator = broj(p?.simulator_best_score)
   return {
     gradivo: udio(p?.skripte_viewed_chapters, p?.skripte_total_chapters),

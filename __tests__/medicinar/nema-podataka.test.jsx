@@ -29,6 +29,20 @@ describe('mjere', () => {
     expect(mjere(stvarno)).toEqual({ gradivo: 50, usvojeno: 20, vjezbe: 75, simulator: 61 });
   });
 
+  it('točnost čita sa starim i novim oblikom odgovora', () => {
+    const vjezbe = (p) => mjere(p).vjezbe;
+    // Stari: uz broj pokušaja, 0 bez pokušaja nije rezultat.
+    expect(vjezbe({ vjezbe_total_attempts: 0, vjezbe_accuracy: 0 })).toBeNull();
+    expect(vjezbe({ vjezbe_total_attempts: null, vjezbe_accuracy: 0 })).toBeNull();
+    expect(vjezbe({ vjezbe_total_attempts: 4, vjezbe_accuracy: 0 })).toBe(0);
+    // Novi: samo postotak, null kad pokušaja nema.
+    expect(vjezbe({ vjezbe_accuracy: null })).toBeNull();
+    expect(vjezbe({ vjezbe_accuracy: 0 })).toBe(0);
+    expect(vjezbe({ vjezbe_accuracy: 74.6 })).toBe(75);
+    render(<PredmetProgressCard predmet="Biologija" data={{ predmet: 'biologija', vjezbe_accuracy: 75 }} />);
+    expect(screen.queryByText(/undefined|točno/)).toBeNull();
+  });
+
   it('ukupno računa samo iz zabilježenog', () => {
     expect(ukupnoPredmeta(prazno)).toBeNull();
     expect(ukupnoPredmeta(nula)).toBe(0);

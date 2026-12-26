@@ -65,7 +65,7 @@ export default function PredmetProgressCard({ predmet, data, color }) {
         <MetricRow label="Usvojeno" value={m.usvojeno} unit="%" color={meta.color}
           hint={m.usvojeno !== null ? `kviz > 80%` : null}/>
         <MetricRow label="Vježbe" value={m.vjezbe} unit="%" color={meta.color}
-          hint={m.vjezbe !== null ? `${data.vjezbe_correct}/${data.vjezbe_total_attempts} točno` : null}/>
+          hint={m.vjezbe !== null && data.vjezbe_total_attempts > 0 ? `${data.vjezbe_correct}/${data.vjezbe_total_attempts} točno` : null}/>
         {m.simulator !== null && (
           <MetricRow label="Najbolji simulator" value={m.simulator} unit="%" color={meta.color}/>
         )}
