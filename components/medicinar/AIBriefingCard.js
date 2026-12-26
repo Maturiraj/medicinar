@@ -10,6 +10,7 @@ export default function AIBriefingCard({ studij, isPro, onGenerate }) {
   const [briefing, setBriefing] = useState(null)
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
+  const [greska, setGreska] = useState(null)
   const variant = usePaywallVariant()
 
   useEffect(() => {
@@ -81,15 +82,22 @@ export default function AIBriefingCard({ studij, isPro, onGenerate }) {
         </div>
         <button onClick={async () => {
           setGenerating(true)
+          setGreska(null)
           try {
             const supabase = createClient()
             const { data: { session } } = await supabase.auth.getSession()
-            await fetch('/api/medicinar/briefing/generate', {
+            const res = await fetch('/api/medicinar/briefing/generate', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` },
               body: JSON.stringify({ studij_id: studij.id }),
             })
+            const odgovor = await res.json().catch(() => null)
+            // Tehničke poruke ne prikazujemo; limit, odbijanje i predug odgovor imaju tekst za učenika.
+            if (!res.ok || !odgovor?.summary) throw new Error([429, 502].includes(res.status) ? odgovor?.error : '')
+            setBriefing(odgovor)
             onGenerate?.()
+          } catch (e) {
+            setGreska(e.message && !(e instanceof TypeError) ? e.message : 'Briefing trenutačno nije dostupan. Pokušaj ponovno.')
           } finally {
             setGenerating(false)
           }
@@ -100,6 +108,7 @@ export default function AIBriefingCard({ studij, isPro, onGenerate }) {
         }}>
           {generating ? '🤖 Generiram briefing...' : '✨ Generiraj briefing'}
         </button>
+        {greska && <p role="alert" style={{margin:'12px 0 0',fontSize:13,lineHeight:1.5,color:'#f87171'}}>{greska}</p>}
       </section>
     )
   }

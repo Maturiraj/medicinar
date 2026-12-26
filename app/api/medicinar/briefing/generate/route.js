@@ -3,8 +3,14 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import Anthropic from '@anthropic-ai/sdk'
 import { reserveUsage, completeUsage, markUsageUncertain, releaseUsage } from '@/lib/ai-usage/ledger'
 import { isAiEndpointsEnabled } from '@/lib/config/featureFlags'
+import { AI_CUT_OFF_MESSAGE, AI_LIMIT_MESSAGE, AI_REFUSED_MESSAGE } from '@/lib/ai-usage/messages'
+import { SONNET } from '@/lib/ai-usage/models'
 import { getUserTier } from '@/lib/billing/subscriptions'
+import { primijeniSluzbene } from '@/lib/prijemni/sluzbeno'
 import { mjere, napredakZaModel, simulatoriZaModel } from '@/components/medicinar/napredak'
+
+// Razmišljanje se broji u izlaz, pa granica mora biti veća od samog odgovora.
+const MAX_TOKENS = 4000
 
 let anthropic
 
@@ -51,10 +57,8 @@ export async function POST(request) {
     userId = user.id
   }
 
-  // Pro check
-  const { data: profile } = await supabase.from('profiles').select('plan_type').eq('id', userId).single()
-  // Vlastiti Pro ili Pro preko obiteljskog računa.
-  if (profile?.plan_type !== 'pro' && (await getUserTier(userId)) !== 'pro') {
+  // Vlastiti Pro ili Pro preko obiteljskog računa, uz provjeru isteka.
+  if ((await getUserTier(userId)) !== 'pro') {
     return NextResponse.json({ error: 'Pro required' }, { status: 403 })
   }
 
@@ -81,7 +85,9 @@ export async function POST(request) {
     supabase.from('user_prijemni_scores').select('*').eq('user_id', userId).maybeSingle(),
   ])
 
-  const studij = studijRes.data
+  if (!studijRes.data) return NextResponse.json({ error: 'Studij nije pronađen.' }, { status: 404 })
+  // Pragovi u bazi nisu potvrđeni; službeni dolaze iz istog popisa kao u prijemnima.
+  const studij = primijeniSluzbene(studijRes.data)
   const progress = progressRes.data || []
   const attempts = simAttemptsRes.data || []
   const scores = userScoresRes.data
@@ -105,7 +111,7 @@ Daj 2-4 prioriteta, nikad više od 4. Akcije moraju biti specifične i izvedive 
 Podatak koji nije naveden nije zabilježen. Ne zaključuj da je rezultat loš ili 0 % i ne spominji ga kao rezultat.`
 
   const userPrompt = `Studij cilja: ${studij.naziv} (${studij.fak_short})
-Prag 2025.: ${studij.prag_2025 || 'N/A'} bodova
+Prag 2025.: ${studij.prag_2025 ? `${studij.prag_2025} bodova` : 'nije potvrđen'}
 Tip upisa: ${studij.tip_upisa_label}
 Predmeti ispita: ${studij.predmeti.join(', ')}
 
@@ -123,22 +129,28 @@ ${scores ? `Uneseni bodovi: prosjeci ${scores.prosjek_r1 || '-'}/${scores.prosje
 Generiraj tjedni briefing.`
 
   let requestId
-  const model = 'claude-sonnet-4-6'
+  const model = SONNET
   try {
     ({ requestId } = await reserveUsage({
       userId, feature: 'medicinar-briefing', tier: 'pro', model,
       estimatedInputTokens: new TextEncoder().encode(systemPrompt + userPrompt).length + 2048,
-      maxOutputTokens: 1200,
+      maxOutputTokens: MAX_TOKENS,
     }))
     const response = await getAnthropic().messages.create({
       model,
-      max_tokens: 1200,
+      max_tokens: MAX_TOKENS,
+      thinking: { type: 'adaptive' },
+      output_config: { effort: 'medium' },
       system: systemPrompt,
       messages: [{ role: 'user', content: userPrompt }],
     })
     await completeUsage({ requestId, model, usage: response.usage })
+    requestId = undefined // potrošnja je zaključena; kasnija greška je ne smije mijenjati
 
-    const text = response.content[0].type === 'text' ? response.content[0].text : ''
+    if (response.stop_reason === 'refusal') return NextResponse.json({ error: AI_REFUSED_MESSAGE }, { status: 502 })
+    if (response.stop_reason === 'max_tokens') return NextResponse.json({ error: AI_CUT_OFF_MESSAGE }, { status: 502 })
+    // Odgovor može početi razmišljanjem, pa se čitaju samo tekstualni dijelovi.
+    const text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('')
     let parsed
     try {
       parsed = JSON.parse(text.trim())
@@ -175,7 +187,7 @@ Generiraj tjedni briefing.`
     if (requestId && [400, 401, 403, 429].includes(err?.status)) await releaseUsage({ requestId }).catch(() => {})
     else if (requestId) await markUsageUncertain({ requestId }).catch(() => {})
     console.error('Briefing generation failed:', err)
-    if (err?.code === 'AI_BUDGET_EXCEEDED') return NextResponse.json({ error: 'AI budget exceeded', code: err.code }, { status: 429 })
+    if (err?.code === 'AI_BUDGET_EXCEEDED') return NextResponse.json({ error: AI_LIMIT_MESSAGE, code: err.code }, { status: 429 })
     return NextResponse.json({ error: 'AI ili evidencija potrošnje nije dostupna.' }, { status: 503 })
   }
 }
