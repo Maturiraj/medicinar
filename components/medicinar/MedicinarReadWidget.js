@@ -1,4 +1,5 @@
 'use client'
+import { NEMA_PODATAKA, mjere, sazetakSimulatora, ukupnoPredmeta } from './napredak'
 
 const PRED_META = {
   biologija:  { ic: '🧬', color: '#3ecf6e' },
@@ -7,17 +8,6 @@ const PRED_META = {
   matematika: { ic: '∑',  color: '#7c5cfc' },
   hrvatski:   { ic: '📖', color: '#fb923c' },
   engleski:   { ic: '🌐', color: '#2dd4bf' },
-}
-
-// Same formula as PredmetProgressCard
-function predmetOverall(p) {
-  if (!p) return 0
-  const cov = p.skripte_total_chapters
-    ? Math.round((p.skripte_viewed_chapters / p.skripte_total_chapters) * 100) : 0
-  const mas = p.skripte_total_chapters
-    ? Math.round((p.skripte_mastered_chapters / p.skripte_total_chapters) * 100) : 0
-  const acc = Math.round(p.vjezbe_accuracy ?? 0)
-  return Math.round(cov * 0.3 + mas * 0.3 + acc * 0.4)
 }
 
 function ScoreBar({ value, color, thin = false }) {
@@ -62,9 +52,7 @@ export default function MedicinarReadWidget({ data, linkId, onRemove }) {
   const primaryTarget = targets?.[0]
   const studij = primaryTarget?.studij
 
-  const simDone = sim_attempts?.length ?? 0
-  const bestSim = simDone > 0 ? Math.max(...sim_attempts.map(a => a.score_pct ?? 0)) : null
-  const lastSim = sim_attempts?.[0]?.score_pct ?? null
+  const { broj: simDone, najbolji: bestSim, zadnji: lastSim } = sazetakSimulatora(sim_attempts)
   const puttingRate = primaryTarget?.putting_rate ?? null
 
   const rateColor = puttingRate === null ? 'var(--muted)'
@@ -184,26 +172,30 @@ export default function MedicinarReadWidget({ data, linkId, onRemove }) {
               const key = predmetName.toLowerCase().split(' ')[0]
               const meta = PRED_META[key] || { ic: '📘', color: 'var(--muted)' }
               const pData = progress.find(p => p.predmet === key)
-              const overall = predmetOverall(pData)
-              const cov = pData?.skripte_total_chapters
-                ? Math.round((pData.skripte_viewed_chapters / pData.skripte_total_chapters) * 100) : 0
-              const acc = Math.round(pData?.vjezbe_accuracy ?? 0)
+              const overall = ukupnoPredmeta(pData)
+              const { gradivo, vjezbe } = mjere(pData)
 
               return (
                 <div key={key}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     <span style={{ fontSize: 13, width: 20, textAlign: 'center', flexShrink: 0 }}>{meta.ic}</span>
                     <span style={{ fontSize: 11.5, fontWeight: 600, minWidth: 76, color: 'var(--text)' }}>{predmetName}</span>
+                    {overall === null ? (
+                      <span style={{ flex: 1, fontSize: 11, color: 'var(--muted)', textAlign: 'right' }}>{NEMA_PODATAKA}</span>
+                    ) : (
+                    <>
                     <div style={{ flex: 1, display: 'flex', gap: 3 }}>
-                      <ScoreBar value={cov} color={meta.color} thin />
-                      <ScoreBar value={acc} color={meta.color + 'aa'} thin />
+                      {gradivo !== null && <ScoreBar value={gradivo} color={meta.color} thin />}
+                      {vjezbe !== null && <ScoreBar value={vjezbe} color={meta.color + 'aa'} thin />}
                     </div>
                     <span style={{
                       fontSize: 11, fontWeight: 700, minWidth: 34, textAlign: 'right',
-                      color: overall >= 65 ? '#3ecf6e' : overall >= 40 ? '#e9b446' : overall > 0 ? '#fb923c' : 'var(--muted)',
+                      color: overall >= 65 ? '#3ecf6e' : overall >= 40 ? '#e9b446' : '#fb923c',
                     }}>
-                      {overall > 0 ? `${overall}%` : '—'}
+                      {overall}%
                     </span>
+                    </>
+                    )}
                   </div>
                   {/* Thin bar legend only on first row */}
                 </div>

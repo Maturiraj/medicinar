@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { getLeaderboardStats } from '@/lib/prijemni/medicinarMode'
+import { NEMA_PODATAKA, mjere } from './napredak'
 import { LeaderboardSkeleton } from '@/components/prijemni/skeletons/ComponentSkeletons'
 
 export default function LeaderboardWidget({ studij, userProgress }) {
@@ -23,19 +24,17 @@ export default function LeaderboardWidget({ studij, userProgress }) {
           🏆 Leaderboard
         </div>
         <div style={{fontSize:12,color:'var(--muted)',textAlign:'center',padding:'20px 0',lineHeight:1.6}}>
-          Još nema rezultata simulatora za {studij.fak_short}. Budi prvi/a!
+          {NEMA_PODATAKA}.
         </div>
       </section>
     )
   }
 
   // Izračun user-ovog percentila ako ima simulator score
-  const userBest = userProgress
-    .map(p => p.simulator_best_score)
-    .filter(s => s !== null && s !== undefined)
-    .reduce((max, s) => Math.max(max, s), 0)
-
-  const userPercentile = userBest > 0 && stats.p90_score
+  const rezultati = (userProgress ?? []).map(p => mjere(p).simulator).filter(s => s !== null)
+  const userBest = rezultati.length ? Math.max(...rezultati) : null
+  const granice = [stats.p90_score, stats.p75_score, stats.median_score, stats.p25_score]
+  const userPercentile = userBest !== null && granice.every(g => g !== null && g !== undefined)
     ? userBest >= stats.p90_score ? 90
       : userBest >= stats.p75_score ? 75
       : userBest >= stats.median_score ? 50
@@ -74,7 +73,7 @@ export default function LeaderboardWidget({ studij, userProgress }) {
             Top {100 - userPercentile}%
           </div>
           <div style={{fontSize:11,color:'var(--muted)',marginTop:2}}>
-            Tvoj best score: <strong style={{color:'var(--text)'}}>{Math.round(userBest)}%</strong>
+            Tvoj best score: <strong style={{color:'var(--text)'}}>{userBest}%</strong>
           </div>
         </div>
       ) : (
@@ -83,15 +82,15 @@ export default function LeaderboardWidget({ studij, userProgress }) {
           background:'rgba(0,0,0,.15)',border:'1px dashed var(--bdr)',
           fontSize:12,color:'var(--muted)',textAlign:'center',lineHeight:1.5,
         }}>
-          Odradi 1 simulator da vidiš svoj rang.
+          Tvoj rang: još nema podataka.
         </div>
       )}
 
       <div style={{display:'flex',flexDirection:'column',gap:7}}>
-        <LeaderboardBar label="Top 10%" value={Math.round(stats.p90_score)} highlight={userPercentile >= 90} color="#3ecf6e"/>
-        <LeaderboardBar label="Top 25%" value={Math.round(stats.p75_score)} highlight={userPercentile >= 75 && userPercentile < 90} color="var(--gold)"/>
-        <LeaderboardBar label="Medijan" value={Math.round(stats.median_score)} highlight={userPercentile >= 50 && userPercentile < 75} color="var(--blue)"/>
-        <LeaderboardBar label="Bottom 25%" value={Math.round(stats.p25_score)} highlight={userPercentile < 25} color="var(--muted)"/>
+        <LeaderboardBar label="Top 10%" value={granica(stats.p90_score)} highlight={userPercentile >= 90} color="#3ecf6e"/>
+        <LeaderboardBar label="Top 25%" value={granica(stats.p75_score)} highlight={userPercentile >= 75 && userPercentile < 90} color="var(--gold)"/>
+        <LeaderboardBar label="Medijan" value={granica(stats.median_score)} highlight={userPercentile >= 50 && userPercentile < 75} color="var(--blue)"/>
+        <LeaderboardBar label="Bottom 25%" value={granica(stats.p25_score)} highlight={userPercentile !== null && userPercentile < 25} color="var(--muted)"/>
       </div>
 
       <div style={{
@@ -104,7 +103,10 @@ export default function LeaderboardWidget({ studij, userProgress }) {
   )
 }
 
+const granica = (v) => (v === null || v === undefined ? null : Math.round(v))
+
 function LeaderboardBar({ label, value, highlight, color }) {
+  if (value === null) return null
   return (
     <div style={{
       display:'flex',alignItems:'center',gap:10,padding:'6px 10px',borderRadius:8,

@@ -1,6 +1,7 @@
 'use client'
 import { useMemo } from 'react'
 import { PAYWALL_COPY } from '@/lib/ab/paywallVariant'
+import { mjere } from './napredak'
 import { usePaywallVariant } from '@/lib/ab/usePaywallVariant'
 
 /**
@@ -14,7 +15,8 @@ import { usePaywallVariant } from '@/lib/ab/usePaywallVariant'
  * Kasnije replace-ati s regression model-om na historical data.
  */
 function estimatePuttingRate(studij, progress, userScores) {
-  if (!progress || progress.length === 0) return null
+  // Bez ijedne zabilježene mjere nema postotka; donja granica 5 izgledala bi kao rezultat.
+  if (!progress?.some(p => Object.values(mjere(p)).some(v => v !== null))) return null
 
   // Per-predmet score = weighted
   const predmetScores = progress.map(p => {

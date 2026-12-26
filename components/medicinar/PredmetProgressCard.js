@@ -1,4 +1,5 @@
 'use client'
+import { NEMA_PODATAKA, mjere, ukupnoPredmeta } from './napredak'
 
 const PREDMET_META = {
   biologija:  { ic: '🧬', color: '#3ecf6e' },
@@ -13,21 +14,10 @@ export default function PredmetProgressCard({ predmet, data, color }) {
   const key = predmet.toLowerCase().split(' ')[0]
   const meta = PREDMET_META[key] || { ic: '📘', color: 'var(--muted)' }
 
-  const coverage = data?.skripte_total_chapters
-    ? Math.round((data.skripte_viewed_chapters / data.skripte_total_chapters) * 100)
-    : 0
-  const mastery = data?.skripte_total_chapters
-    ? Math.round((data.skripte_mastered_chapters / data.skripte_total_chapters) * 100)
-    : 0
-  const accuracy = data?.vjezbe_accuracy ?? 0
-  const simScore = data?.simulator_best_score ?? null
+  const m = mjere(data)
+  const overall = ukupnoPredmeta(data)
 
-  // Overall score = weighted average
-  const overall = data
-    ? Math.round(coverage * 0.3 + mastery * 0.3 + accuracy * 0.4)
-    : 0
-
-  const level = overall >= 75 ? 'strong' : overall >= 50 ? 'medium' : overall >= 25 ? 'weak' : 'none'
+  const level = overall === null ? 'none' : overall >= 75 ? 'strong' : overall >= 50 ? 'medium' : 'weak'
   const levelColor = {
     strong: '#3ecf6e',
     medium: '#e9b446',
@@ -38,14 +28,14 @@ export default function PredmetProgressCard({ predmet, data, color }) {
     strong: 'Solidno',
     medium: 'Napreduj',
     weak: 'Slabije',
-    none: 'Nije započeto',
+    none: NEMA_PODATAKA,
   }[level]
 
   return (
     <div style={{
       padding: '16px 18px', borderRadius: 14,
       background: 'var(--s1)',
-      border: `1px solid ${data ? levelColor + '33' : 'var(--bdr)'}`,
+      border: `1px solid ${overall !== null ? levelColor + '33' : 'var(--bdr)'}`,
       position: 'relative', overflow: 'hidden',
       transition: 'transform .2s, border-color .2s',
     }}
@@ -64,30 +54,30 @@ export default function PredmetProgressCard({ predmet, data, color }) {
           </div>
         </div>
         <div style={{fontFamily:'var(--fh)',fontSize:22,fontWeight:900,color:levelColor,letterSpacing:'-.02em'}}>
-          {overall}<span style={{fontSize:10,color:'var(--muted)',fontWeight:500}}>/100</span>
+          {overall === null ? '—' : <>{overall}<span style={{fontSize:10,color:'var(--muted)',fontWeight:500}}>/100</span></>}
         </div>
       </div>
 
       {/* Metric rows */}
       <div style={{display:'flex',flexDirection:'column',gap:8}}>
-        <MetricRow label="Gradivo" value={coverage} unit="%" color={meta.color}
-          hint={data ? `${data.skripte_viewed_chapters}/${data.skripte_total_chapters} poglavlja` : null}/>
-        <MetricRow label="Usvojeno" value={mastery} unit="%" color={meta.color}
-          hint={data ? `kviz > 80%` : null}/>
-        <MetricRow label="Vježbe" value={Math.round(accuracy)} unit="%" color={meta.color}
-          hint={data ? `${data.vjezbe_correct}/${data.vjezbe_total_attempts} točno` : null}/>
-        {simScore !== null && (
-          <MetricRow label="Najbolji simulator" value={Math.round(simScore)} unit="%" color={meta.color}/>
+        <MetricRow label="Gradivo" value={m.gradivo} unit="%" color={meta.color}
+          hint={m.gradivo !== null ? `${data.skripte_viewed_chapters}/${data.skripte_total_chapters} poglavlja` : null}/>
+        <MetricRow label="Usvojeno" value={m.usvojeno} unit="%" color={meta.color}
+          hint={m.usvojeno !== null ? `kviz > 80%` : null}/>
+        <MetricRow label="Vježbe" value={m.vjezbe} unit="%" color={meta.color}
+          hint={m.vjezbe !== null ? `${data.vjezbe_correct}/${data.vjezbe_total_attempts} točno` : null}/>
+        {m.simulator !== null && (
+          <MetricRow label="Najbolji simulator" value={m.simulator} unit="%" color={meta.color}/>
         )}
       </div>
 
-      {!data && (
+      {overall === null && (
         <div style={{
           marginTop: 12, padding: '8px 10px', borderRadius: 8,
           background: 'rgba(255,255,255,.03)', border: '1px solid var(--bdr)',
           fontSize: 11, color: 'var(--muted)', textAlign: 'center',
         }}>
-          Još nisi započeo/la. <a href={`/skripte/${key}`} style={{color:meta.color,textDecoration:'none',fontWeight:600}}>Kreni →</a>
+          Napredak još nije zabilježen. <a href={`/skripte/${key}`} style={{color:meta.color,textDecoration:'none',fontWeight:600}}>Kreni →</a>
         </div>
       )}
     </div>
@@ -100,14 +90,14 @@ function MetricRow({ label, value, unit = '', color, hint }) {
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginBottom:4}}>
         <span style={{fontSize:11,color:'var(--muted)',fontWeight:500}}>{label}</span>
         <span style={{fontSize:12,fontWeight:700,color:'var(--text)'}}>
-          {value}{unit}
+          {value === null ? <span style={{fontSize:11,color:'var(--muted)',fontWeight:500}}>{NEMA_PODATAKA}</span> : <>{value}{unit}</>}
           {hint && <span style={{fontSize:10,color:'var(--muted)',fontWeight:500,marginLeft:5}}>{hint}</span>}
         </span>
       </div>
       <div style={{height:4,borderRadius:99,background:'rgba(255,255,255,.06)',overflow:'hidden'}}>
         <div style={{
           height:'100%',
-          width:`${Math.min(value,100)}%`,
+          width:`${Math.min(value ?? 0,100)}%`,
           borderRadius:99,
           background:value > 0 ? `linear-gradient(90deg,${color},${color}cc)` : 'transparent',
           transition:'width .6s cubic-bezier(.16,1,.3,1)',
