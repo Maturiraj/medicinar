@@ -2,6 +2,7 @@
 import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
+import MedicinarReadWidget from '@/components/medicinar/MedicinarReadWidget.js?lang.jsx';
 import PuttingRateCard from '@/components/medicinar/PuttingRateCard.js?lang.jsx';
 
 afterEach(cleanup);
@@ -20,4 +21,11 @@ it('kaže da postotak nije vjerojatnost upisa, a izračun je isti', () => {
   const view = render(<PuttingRateCard studij={{ id: 'mef', fak_short: 'MEF' }} isPro progress={napredak} />);
   expect(screen.getByText('Ovo je mjera napretka, ne vjerojatnost upisa.')).toBeTruthy();
   expect(view.container.textContent).toContain('70%');
+});
+
+it.each([[null, 'Još nema podataka'], [62, '62%']])('roditelj uz postotak %s vidi isti naziv i "%s"', (putting_rate, prikaz) => {
+  const data = { child: { name: 'Učenik', plan: 'pro' }, targets: [{ putting_rate, studij: { naziv: 'Medicina', fak_short: 'MEF', predmeti: [] } }], progress: [], sim_attempts: [], days_inactive: null };
+  const view = render(<MedicinarReadWidget data={data} linkId="1" />);
+  expect(view.container.textContent).toContain(`Spremnost za prijemni${prikaz}`);
+  expect(view.container.textContent).not.toContain('Šansa upisa');
 });

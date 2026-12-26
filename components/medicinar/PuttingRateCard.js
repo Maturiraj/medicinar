@@ -92,7 +92,7 @@ export default function PuttingRateCard({ studij, progress, isPro }) {
           📊 Spremnost za prijemni
         </div>
         <div style={{fontSize:12,color:'var(--muted)',textAlign:'center',padding:'16px 0',lineHeight:1.6}}>
-          Počni rješavati zadatke da vidimo procjenu.
+          Još nema podataka.
         </div>
       </section>
     )
