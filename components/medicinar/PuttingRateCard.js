@@ -1,6 +1,5 @@
 'use client'
 import { useMemo } from 'react'
-import { PAYWALL_COPY } from '@/lib/ab/paywallVariant'
 import { mjere } from './napredak'
 import { usePaywallVariant } from '@/lib/ab/usePaywallVariant'
 
@@ -42,7 +41,6 @@ function estimatePuttingRate(studij, progress, userScores) {
 
 export default function PuttingRateCard({ studij, progress, isPro }) {
   const variant = usePaywallVariant()
-  const copy = PAYWALL_COPY.puttingRate[variant]
   const rate = useMemo(() => estimatePuttingRate(studij, progress, null), [studij, progress])
 
   if (!isPro) {
@@ -72,15 +70,15 @@ export default function PuttingRateCard({ studij, progress, isPro }) {
               display:'inline-block',padding:'2px 9px',borderRadius:99,marginBottom:8,
               fontSize:10,fontWeight:700,letterSpacing:'.07em',textTransform:'uppercase',
               background:'rgba(75,123,255,.15)',color:'var(--blue)',border:'1px solid rgba(75,123,255,.25)',
-            }}>{copy.badge}</div>
-            <div style={{fontSize:12.5,fontWeight:700,marginBottom:4}}>{copy.title}</div>
+            }}>Uz Pro</div>
+            <div style={{fontSize:12.5,fontWeight:700,marginBottom:4}}>Spremnost za prijemni</div>
             <div style={{fontSize:11,color:'var(--muted)',lineHeight:1.5,marginBottom:10,maxWidth:220}}>
-              {copy.desc}
+              Mjera tvog zabilježenog napretka u učenju. Nije vjerojatnost upisa.
             </div>
             <a href={`/pro?from=putting-rate&ab=${variant}`} style={{
               display:'inline-block',padding:'7px 14px',borderRadius:9,fontSize:11.5,fontWeight:700,
               background:'linear-gradient(135deg,var(--blue),var(--violet))',color:'#fff',textDecoration:'none',
-            }}>{copy.cta}</a>
+            }}>Pogledaj planove →</a>
           </div>
         </div>
       </section>
