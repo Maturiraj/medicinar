@@ -6,9 +6,10 @@ import AIBriefingCard from '@/components/medicinar/AIBriefingCard.js?lang.jsx';
 import { POST } from '@/app/api/medicinar/briefing/generate/route.js';
 import { AI_CUT_OFF_MESSAGE, AI_LIMIT_MESSAGE } from '@/lib/ai-usage/messages';
 import { SONNET } from '@/lib/ai-usage/models';
+import { TierUnavailableError } from '@/lib/billing/tierUnavailable';
 
 const m = vi.hoisted(() => ({ tier: 'pro', studij: null, postojeci: null, ai: vi.fn(), rezerviraj: vi.fn(), zavrsi: vi.fn(), nesigurno: vi.fn(), upis: vi.fn() }));
-vi.mock('@/lib/billing/subscriptions', () => ({ getUserTier: async () => m.tier }));
+vi.mock('@/lib/billing/subscriptions', () => ({ loadUserTier: async () => { if (m.tier instanceof Error) throw m.tier; return m.tier; } }));
 vi.mock('@/lib/config/featureFlags', () => ({ isAiEndpointsEnabled: () => true }));
 vi.mock('@/lib/ai-usage/ledger', () => ({ reserveUsage: m.rezerviraj, completeUsage: m.zavrsi, markUsageUncertain: m.nesigurno, releaseUsage: async () => {} }));
 vi.mock('@anthropic-ai/sdk', () => ({ default: class { messages = { create: m.ai }; } }));
@@ -47,6 +48,13 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 it('istekli Pro ne dobiva briefing iako profil još piše Pro', async () => {
   m.tier = 'free';
   expect((await posalji()).status).toBe(403);
+  expect(m.ai).not.toHaveBeenCalled();
+});
+
+it('neprovjeren plan nije besplatan plan, a učenik vidi zašto pregleda nema', async () => {
+  m.tier = new TierUnavailableError('test');
+  await kartica();
+  expect((await screen.findByRole('alert')).textContent).toContain('ne možemo provjeriti');
   expect(m.ai).not.toHaveBeenCalled();
 });
 

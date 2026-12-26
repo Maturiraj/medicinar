@@ -6,7 +6,8 @@ import { isAiEndpointsEnabled } from '@/lib/config/featureFlags'
 import { answerText } from '@/lib/ai-usage/answer'
 import { AI_CUT_OFF_MESSAGE, AI_LIMIT_MESSAGE, AI_REFUSED_MESSAGE } from '@/lib/ai-usage/messages'
 import { SONNET } from '@/lib/ai-usage/models'
-import { getUserTier } from '@/lib/billing/subscriptions'
+import { loadUserTier } from '@/lib/billing/subscriptions'
+import { TierUnavailableError, tierUnavailableResponse } from '@/lib/billing/tierUnavailable'
 import { primijeniSluzbene } from '@/lib/prijemni/sluzbeno'
 import { mjere, napredakZaModel, simulatoriZaModel } from '@/components/medicinar/napredak'
 
@@ -59,7 +60,15 @@ export async function POST(request) {
   }
 
   // Vlastiti Pro ili Pro preko obiteljskog računa, uz provjeru isteka.
-  if ((await getUserTier(userId)) !== 'pro') {
+  let tier
+  try {
+    tier = await loadUserTier(userId)
+  } catch (error) {
+    // Pregled je samo Pro, a potvrđeni Pro ne baca grešku. Nepoznat plan nije razlog za ponudu kupnje.
+    if (error instanceof TierUnavailableError) return tierUnavailableResponse()
+    throw error
+  }
+  if (tier !== 'pro') {
     return NextResponse.json({ error: 'Pro required' }, { status: 403 })
   }
 

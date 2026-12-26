@@ -93,7 +93,7 @@ export default function AIBriefingCard({ studij, isPro, onGenerate }) {
             })
             const odgovor = await res.json().catch(() => null)
             // Tehničke poruke ne prikazujemo; drugi studij, limit, odbijanje i predug odgovor imaju tekst za učenika.
-            if (!res.ok || !odgovor?.summary) throw new Error([409, 429, 502].includes(res.status) ? odgovor?.error : '')
+            if (!res.ok || !odgovor?.summary) throw new Error(([409, 429, 502].includes(res.status) || odgovor?.code === 'TIER_UNAVAILABLE') ? odgovor?.error : '')
             setBriefing(odgovor)
             onGenerate?.()
           } catch (e) {
