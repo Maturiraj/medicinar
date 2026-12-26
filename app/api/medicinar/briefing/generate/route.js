@@ -4,6 +4,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { reserveUsage, completeUsage, markUsageUncertain, releaseUsage } from '@/lib/ai-usage/ledger'
 import { isAiEndpointsEnabled } from '@/lib/config/featureFlags'
 import { getUserTier } from '@/lib/billing/subscriptions'
+import { mjere, napredakZaModel, simulatoriZaModel } from '@/components/medicinar/napredak'
 
 let anthropic
 
@@ -99,7 +100,9 @@ Vrati ISKLJUČIVO valid JSON u ovom formatu (bez markdown fence, bez dodatnog te
   "encouragement": "1-2 rečenice motivacije — konkretno, ne generično."
 }
 
-Daj 2-4 prioriteta, nikad više od 4. Akcije moraju biti specifične i izvedive (npr. "riješi 20 zadataka iz organske kemije" umjesto "uči kemiju").`
+Daj 2-4 prioriteta, nikad više od 4. Akcije moraju biti specifične i izvedive (npr. "riješi 20 zadataka iz organske kemije" umjesto "uči kemiju").
+
+Podatak koji nije naveden nije zabilježen. Ne zaključuj da je rezultat loš ili 0 % i ne spominji ga kao rezultat.`
 
   const userPrompt = `Studij cilja: ${studij.naziv} (${studij.fak_short})
 Prag 2025.: ${studij.prag_2025 || 'N/A'} bodova
@@ -107,13 +110,13 @@ Tip upisa: ${studij.tip_upisa_label}
 Predmeti ispita: ${studij.predmeti.join(', ')}
 
 Progress po predmetima:
-${progress.length ? progress.map(p => `- ${p.predmet}: gradivo ${p.skripte_total_chapters ? Math.round(p.skripte_viewed_chapters / p.skripte_total_chapters * 100) : 0}%, usvojeno ${p.skripte_total_chapters ? Math.round(p.skripte_mastered_chapters / p.skripte_total_chapters * 100) : 0}%, vježbe ${Math.round(p.vjezbe_accuracy || 0)}%, sim best ${p.simulator_best_score ? Math.round(p.simulator_best_score) + '%' : 'N/A'}`).join('\n') : 'Nema progress podataka još.'}
+${napredakZaModel(progress)}
 
 Slabe teme:
-${progress.flatMap(p => (p.weak_topics || []).map(w => `- ${w.topic} (${p.predmet}): ${Math.round(w.accuracy)}% na ${w.attempts} pokušaja`)).join('\n') || 'Nema detektiranih slabih tema.'}
+${progress.flatMap(p => (p.weak_topics || []).map(w => `- ${w.topic} (${p.predmet}): ${Math.round(w.accuracy)}% na ${w.attempts} pokušaja`)).join('\n') || 'Nema zabilježenih slabih tema.'}
 
 Zadnjih 5 simulatora:
-${attempts.length ? attempts.map(a => `- ${Math.round(a.score_pct)}% (${new Date(a.created_at).toLocaleDateString('hr-HR')})`).join('\n') : 'Još nije odrađen nijedan simulator.'}
+${simulatoriZaModel(attempts)}
 
 ${scores ? `Uneseni bodovi: prosjeci ${scores.prosjek_r1 || '-'}/${scores.prosjek_r2 || '-'}/${scores.prosjek_r3 || '-'}/${scores.prosjek_r4 || '-'}, Mat A ${scores.mat_a_pct || '-'}%, Hrv A ${scores.hrv_a_pct || '-'}%` : ''}
 
@@ -147,7 +150,7 @@ Generiraj tjedni briefing.`
 
     const inputs_snapshot = {
       studij_id,
-      progress_summary: progress.map(p => ({ predmet: p.predmet, accuracy: p.vjezbe_accuracy, sim: p.simulator_best_score })),
+      progress_summary: progress.map(p => ({ predmet: p.predmet, accuracy: mjere(p).vjezbe, sim: mjere(p).simulator })),
       attempts_count: attempts.length,
       generated_at: new Date().toISOString(),
     }
