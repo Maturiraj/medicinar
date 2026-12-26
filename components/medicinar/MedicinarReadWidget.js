@@ -1,5 +1,6 @@
 'use client'
 import { NEMA_PODATAKA, mjere, sazetakSimulatora, ukupnoPredmeta } from './napredak'
+import { spremnostUkljucena } from './spremnostZastavica'
 
 const PRED_META = {
   biologija:  { ic: '🧬', color: '#3ecf6e' },
@@ -138,17 +139,23 @@ export default function MedicinarReadWidget({ data, linkId, onRemove }) {
               </div>
               <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>{studij.fak_short}</div>
             </div>
-            {puttingRate !== null && (
+            {spremnostUkljucena() && (
               <div style={{ textAlign: 'right', flexShrink: 0 }}>
                 <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 2 }}>
-                  Šansa upisa
+                  Spremnost za prijemni
                 </div>
+                {puttingRate === null ? (
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>Još nema podataka</div>
+                ) : (
+                  <>
                 <div style={{ fontFamily: 'var(--fh)', fontSize: 30, fontWeight: 900, letterSpacing: '-.03em', color: rateColor, lineHeight: 1 }}>
                   {puttingRate}<span style={{ fontSize: 14, fontWeight: 500, color: 'var(--muted)' }}>%</span>
                 </div>
                 <div style={{ fontSize: 9.5, color: 'var(--muted)', marginTop: 2 }}>
-                  procjena na osnovu učenja
+                  mjera napretka, ne vjerojatnost upisa
                 </div>
+                  </>
+                )}
               </div>
             )}
           </div>
