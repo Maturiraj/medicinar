@@ -1,4 +1,5 @@
 'use client'
+import { spremnostUkljucena } from './spremnostZastavica'
 
 const PRED_META = {
   biologija:  { ic: '🧬', color: '#3ecf6e' },
@@ -150,6 +151,7 @@ export default function MedicinarReadWidget({ data, linkId, onRemove }) {
               </div>
               <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>{studij.fak_short}</div>
             </div>
+            {spremnostUkljucena() && (
               <div style={{ textAlign: 'right', flexShrink: 0 }}>
                 <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 2 }}>
                   Spremnost za prijemni
@@ -167,6 +169,7 @@ export default function MedicinarReadWidget({ data, linkId, onRemove }) {
                   </>
                 )}
               </div>
+            )}
           </div>
         ) : (
           <div style={{
