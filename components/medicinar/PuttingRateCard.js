@@ -7,6 +7,7 @@ import { usePaywallVariant } from '@/lib/ab/usePaywallVariant'
  * Mjera spremnosti za prijemni na temelju napretka. Nije vjerojatnost upisa.
  * Formula:
  *   base = weighted avg (coverage 20%, mastery 25%, vjezbe 25%, sim 30%)
+ *   Bez rezultata simulatora njegova se težina raspoređuje na ostala tri dijela (20/25/25 od 70).
  *   gap = (prag_2025 - estimated_bodovi) / 1000
  *   rate = clamp(base * 1.0 - gap * 200, 5, 95)
  *
@@ -22,8 +23,9 @@ function estimatePuttingRate(studij, progress, userScores) {
     const coverage = p.skripte_total_chapters ? (p.skripte_viewed_chapters / p.skripte_total_chapters) * 100 : 0
     const mastery = p.skripte_total_chapters ? (p.skripte_mastered_chapters / p.skripte_total_chapters) * 100 : 0
     const acc = p.vjezbe_accuracy ?? 0
-    const sim = p.simulator_best_score ?? 0
-    return coverage * 0.2 + mastery * 0.25 + acc * 0.25 + (sim > 0 ? sim * 0.3 : 0)
+    const sim = mjere(p).simulator
+    const bezSimulatora = coverage * 0.2 + mastery * 0.25 + acc * 0.25
+    return sim === null ? bezSimulatora / 0.7 : bezSimulatora + p.simulator_best_score * 0.3
   })
 
   const avgProgress = predmetScores.reduce((a, b) => a + b, 0) / predmetScores.length
@@ -128,7 +130,7 @@ export default function PuttingRateCard({ studij, progress, isPro }) {
       </div>
 
       <div style={{fontSize:11,color:'var(--muted)',lineHeight:1.5}}>
-        Na temelju zabilježenog napretka u učenju.
+        Na temelju pročitanog i usvojenog gradiva i točnosti vježbi{progress.some(p => mjere(p).simulator !== null) ? ' te rezultata simulatora' : ''}.
       </div>
 
       <div style={{
