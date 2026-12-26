@@ -7,7 +7,7 @@ import { POST } from '@/app/api/medicinar/briefing/generate/route.js';
 import { AI_CUT_OFF_MESSAGE, AI_LIMIT_MESSAGE } from '@/lib/ai-usage/messages';
 import { SONNET } from '@/lib/ai-usage/models';
 
-const m = vi.hoisted(() => ({ tier: 'pro', studij: null, ai: vi.fn(), rezerviraj: vi.fn(), zavrsi: vi.fn(), nesigurno: vi.fn(), upis: vi.fn() }));
+const m = vi.hoisted(() => ({ tier: 'pro', studij: null, postojeci: null, ai: vi.fn(), rezerviraj: vi.fn(), zavrsi: vi.fn(), nesigurno: vi.fn(), upis: vi.fn() }));
 vi.mock('@/lib/billing/subscriptions', () => ({ getUserTier: async () => m.tier }));
 vi.mock('@/lib/config/featureFlags', () => ({ isAiEndpointsEnabled: () => true }));
 vi.mock('@/lib/ai-usage/ledger', () => ({ reserveUsage: m.rezerviraj, completeUsage: m.zavrsi, markUsageUncertain: m.nesigurno, releaseUsage: async () => {} }));
@@ -16,7 +16,7 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({
   auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) },
   from: (t) => {
     // Profil i dalje kaže Pro: istek vidi samo getUserTier.
-    const data = { profiles: { plan_type: 'pro' }, studiji_view: m.studij, ai_briefings: null, user_prijemni_scores: null }[t] ?? (t === 'studiji_view' || t === 'ai_briefings' || t === 'user_prijemni_scores' ? null : []);
+    const data = { profiles: { plan_type: 'pro' }, studiji_view: m.studij, ai_briefings: m.postojeci, user_prijemni_scores: null }[t] ?? (t === 'studiji_view' || t === 'ai_briefings' || t === 'user_prijemni_scores' ? null : []);
     const c = { select: () => c, eq: () => c, order: () => c, limit: () => c, single: async () => ({ data }), maybeSingle: async () => ({ data }), then: (ok) => ok({ data }),
       insert: (r) => { m.upis(r); return { select: () => ({ single: async () => ({ data: { week_of: '2026-12-21', ...r }, error: null }) }) }; } };
     return c;
@@ -35,6 +35,7 @@ const kartica = async () => { render(<AIBriefingCard studij={{ id: 'mef_zg__medi
 beforeEach(() => {
   vi.clearAllMocks();
   m.tier = 'pro';
+  m.postojeci = null;
   m.studij = { id: 'mef_zg__medicina', naziv: 'Medicina', fak_name: 'MEF', fak_short: 'MEF', tip_upisa_label: 'x', predmeti: [], prag_2025: 111 };
   m.rezerviraj.mockResolvedValue({ requestId: 'r' });
   m.ai.mockResolvedValue(odgovor());
@@ -75,6 +76,18 @@ it('neispravan odgovor ne mijenja već zaključenu potrošnju', async () => {
   expect((await posalji()).status).toBe(503);
   expect(m.zavrsi).toHaveBeenCalledOnce();
   expect(m.nesigurno).not.toHaveBeenCalled();
+});
+
+it('pregled za drugi studij ne prikazuje se kao plan za ovaj', async () => {
+  m.postojeci = { target_studij_id: 'sfzg__dentalna', summary: 'Plan za dentalnu', week_of: '2026-12-21' };
+  await kartica();
+  expect((await screen.findByRole('alert')).textContent).toContain('već imaš pregled za drugi studij');
+  expect(screen.queryByText('Plan za dentalnu')).toBeNull();
+  cleanup();
+  m.postojeci = { target_studij_id: 'mef_zg__medicina', summary: 'Plan za medicinu', week_of: '2026-12-21' };
+  await kartica();
+  expect(await screen.findByText('Plan za medicinu')).toBeTruthy();
+  expect(m.ai).not.toHaveBeenCalled();
 });
 
 it('nepostojeći studij ne troši AI', async () => {

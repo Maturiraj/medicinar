@@ -74,6 +74,10 @@ export async function POST(request) {
     .eq('week_of', week)
     .maybeSingle()
 
+  // Tjedno se izrađuje jedan pregled; tuđi studij ne smije izgledati kao plan za ovaj.
+  if (existing?.target_studij_id && existing.target_studij_id !== studij_id && !isCronCall) {
+    return NextResponse.json({ error: 'Ovaj tjedan već imaš pregled za drugi studij. Za ovaj ga možeš zatražiti od ponedjeljka.', code: 'OTHER_STUDY' }, { status: 409 })
+  }
   if (existing) {
     return NextResponse.json(existing)
   }

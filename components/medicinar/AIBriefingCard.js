@@ -92,8 +92,8 @@ export default function AIBriefingCard({ studij, isPro, onGenerate }) {
               body: JSON.stringify({ studij_id: studij.id }),
             })
             const odgovor = await res.json().catch(() => null)
-            // Tehničke poruke ne prikazujemo; limit, odbijanje i predug odgovor imaju tekst za učenika.
-            if (!res.ok || !odgovor?.summary) throw new Error([429, 502].includes(res.status) ? odgovor?.error : '')
+            // Tehničke poruke ne prikazujemo; drugi studij, limit, odbijanje i predug odgovor imaju tekst za učenika.
+            if (!res.ok || !odgovor?.summary) throw new Error([409, 429, 502].includes(res.status) ? odgovor?.error : '')
             setBriefing(odgovor)
             onGenerate?.()
           } catch (e) {
