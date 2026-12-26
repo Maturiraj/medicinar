@@ -9,7 +9,7 @@ import LeaderboardWidget from '@/components/medicinar/LeaderboardWidget'
 import AIBriefingCard from '@/components/medicinar/AIBriefingCard'
 import SimulatorLauncher from '@/components/medicinar/SimulatorLauncher'
 import PuttingRateCard from '@/components/medicinar/PuttingRateCard'
-import { getUserTargets, getPredmetProgress, getLeaderboardStats, getLatestBriefing } from '@/lib/prijemni/medicinarMode'
+import { addTarget, getUserTargets, getPredmetProgress, getLeaderboardStats, getLatestBriefing } from '@/lib/prijemni/medicinarMode'
 import MedicinarTour from '@/components/medicinar/MedicinarTour'
 import { getUserPlan } from '@/lib/supabase/pricing'
 import MedicinarSkeleton from '@/components/medicinar/MedicinarSkeleton'
@@ -30,7 +30,17 @@ export default function MedicinarDashboard() {
     leaderboard: null,
     briefing: null,
     plan: 'free',
+    isTarget: false,
   })
+  const [dodavanje, setDodavanje] = useState(null) // null | 'u tijeku' | 'greška'
+
+  // Studij ulazi u ciljeve samo na izričit klik.
+  const dodajUCiljeve = async () => {
+    setDodavanje('u tijeku')
+    const ok = await addTarget(studijId).catch(() => false)
+    if (ok) setState(s => ({ ...s, isTarget: true }))
+    setDodavanje(ok ? null : 'greška')
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -39,7 +49,7 @@ export default function MedicinarDashboard() {
         const supabase = createClient()
         const { data: { session } } = await supabase.auth.getSession()
         if (!session) {
-          router.replace(`/login?redirect=/medicinar/${studijId}`)
+          router.replace(`/prijava?redirect=${encodeURIComponent(`/medicinar/${studijId}`)}`)
           return
         }
 
@@ -56,16 +66,7 @@ export default function MedicinarDashboard() {
           return
         }
 
-        // Provjeri je li studij user-ov target
         const isTarget = targetsRes.some(t => t.studij_id === studijId)
-        if (!isTarget) {
-          // Auto-add kao target (ne blokira UI ako ne uspije)
-          supabase.from('user_target_studiji').upsert({
-            user_id: session.user.id,
-            studij_id: studijId,
-            active: true,
-          }).then(() => {}).catch(() => {})
-        }
 
         // Fetch progress — sve sekundarne pozive radimo paralelno i gracefully
         const predmeti = (studijRes.data.predmeti || []).map(p => p.toLowerCase().split(' ')[0])
@@ -84,6 +85,7 @@ export default function MedicinarDashboard() {
           progress: progressRes,
           leaderboard: leaderboardRes,
           briefing: briefingRes,
+          isTarget,
           plan,
           _userEmail: session.user.email,
         })
@@ -122,7 +124,7 @@ export default function MedicinarDashboard() {
     )
   }
 
-  const { studij, progress, leaderboard, briefing, plan } = state
+  const { studij, progress, leaderboard, plan, isTarget } = state
   const fakColor = studij.color
   const isPro = plan === 'pro' || matchesDevBypass(state._userEmail)
 
@@ -142,12 +144,21 @@ export default function MedicinarDashboard() {
             <div style={{flex:1,minWidth:220}}>
               <div className="mm-eye">
                 <span className="mm-eye-dot" style={{background:fakColor,boxShadow:`0 0 6px ${fakColor}`}}/>
-                {studij.fak_short} • Tvoj cilj
+                {studij.fak_short}{isTarget && ' • Tvoj cilj'}
               </div>
               <h1 className="mm-title">{studij.naziv}</h1>
               <div className="mm-sub">
                 Dobrodošao/la u Medicinar Mode — tu je sve što trebaš za ciljani upis na {studij.fak_short}.
               </div>
+              {!isTarget && (
+                <div style={{marginTop:14,display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
+                  <button type="button" onClick={dodajUCiljeve} disabled={dodavanje === 'u tijeku'}
+                    style={{minHeight:44,padding:'10px 18px',borderRadius:11,border:'none',background:'var(--blue)',color:'#fff',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'var(--fb)'}}>
+                    {dodavanje === 'u tijeku' ? 'Dodajem...' : 'Dodaj u svoje ciljeve'}
+                  </button>
+                  {dodavanje === 'greška' && <span role="alert" style={{fontSize:12,color:'#f87171'}}>Nije spremljeno. Pokušaj ponovno.</span>}
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -193,7 +204,7 @@ export default function MedicinarDashboard() {
             <div id="mm-tour-weakness"><WeaknessHeatmap progress={progress} color={fakColor} isPro={isPro}/></div>
 
             {/* Simulator launcher */}
-            <div id="mm-tour-simulator"><SimulatorLauncher studij={studij} plan={plan}/></div>
+            <div id="mm-tour-simulator"><SimulatorLauncher studij={studij}/></div>
           </div>
 
           {/* Right column — sidebar widgets */}

@@ -18,7 +18,7 @@ function buildSteps(isPro) {
     {
       target: 'mm-tour-simulator',
       title: '⏱ Simulator prijemnog',
-      body: 'Odradi timed simulator (kao pravi ispit) da vidiš gdje se rankiraš i koliko bodova osvajaš.',
+      body: 'Simulator još pripremamo. Dotad vježbaj zadatke s mature u Discereu.',
     },
   ]
   if (isPro) {
