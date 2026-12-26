@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import Anthropic from '@anthropic-ai/sdk'
 import { reserveUsage, completeUsage, markUsageUncertain, releaseUsage } from '@/lib/ai-usage/ledger'
 import { isAiEndpointsEnabled } from '@/lib/config/featureFlags'
+import { answerText } from '@/lib/ai-usage/answer'
 import { AI_CUT_OFF_MESSAGE, AI_LIMIT_MESSAGE, AI_REFUSED_MESSAGE } from '@/lib/ai-usage/messages'
 import { SONNET } from '@/lib/ai-usage/models'
 import { getUserTier } from '@/lib/billing/subscriptions'
@@ -149,8 +150,7 @@ Generiraj tjedni briefing.`
 
     if (response.stop_reason === 'refusal') return NextResponse.json({ error: AI_REFUSED_MESSAGE }, { status: 502 })
     if (response.stop_reason === 'max_tokens') return NextResponse.json({ error: AI_CUT_OFF_MESSAGE }, { status: 502 })
-    // Odgovor može početi razmišljanjem, pa se čitaju samo tekstualni dijelovi.
-    const text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('')
+    const text = answerText(response)
     let parsed
     try {
       parsed = JSON.parse(text.trim())
