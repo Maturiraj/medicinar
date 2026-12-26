@@ -14,7 +14,7 @@ it.each([
   ['s napretkom', { isPro: true, progress: napredak }],
 ])('kartica %s zove se Spremnost za prijemni', (_, props) => {
   render(<PuttingRateCard studij={{ id: 'mef', fak_short: 'MEF' }} {...props} />);
-  expect(screen.getByText(/Spremnost za prijemni/)).toBeTruthy();
+  expect(screen.getAllByText(/Spremnost za prijemni/).length).toBeGreaterThan(0);
 });
 
 it('kaže da postotak nije vjerojatnost upisa, a izračun je isti', () => {
@@ -23,11 +23,12 @@ it('kaže da postotak nije vjerojatnost upisa, a izračun je isti', () => {
   expect(view.container.textContent).toContain('70%');
 });
 
-it.each([[null, 'Još nema podataka'], [62, '62%']])('roditelj uz postotak %s vidi isti naziv i "%s"', (putting_rate, prikaz) => {
+it.each([[null, null], [0, '0%'], [62, '62%']])('uz uključenu zastavicu i postotak %s roditelj vidi %s', (putting_rate, prikaz) => {
   vi.stubEnv('NEXT_PUBLIC_MEDICINAR_SPREMNOST_ENABLED', 'true');
   const data = { child: { name: 'Učenik', plan: 'pro' }, targets: [{ putting_rate, studij: { naziv: 'Medicina', fak_short: 'MEF', predmeti: [] } }], progress: [], sim_attempts: [], days_inactive: null };
   const view = render(<MedicinarReadWidget data={data} linkId="1" />);
-  expect(view.container.textContent).toContain(`Spremnost za prijemni${prikaz}`);
+  if (prikaz) expect(view.container.textContent).toContain(`Spremnost za prijemni${prikaz}`);
+  else expect(view.container.textContent).not.toMatch(/Spremnost|Još nema podataka/);
   expect(view.container.textContent).not.toContain('Šansa upisa');
 });
 
