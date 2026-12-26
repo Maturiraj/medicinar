@@ -36,3 +36,24 @@ it('reclamps the popover when viewport width changes but its target rect does no
   fireEvent(window, new Event('resize'));
   expect(view.container.querySelector('.mt-popover').style.left).toBe('88px');
 });
+
+const oblacic = (cilj, visina) => {
+  vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(visina);
+  anchor.getBoundingClientRect = () => ({ left: 20, width: 350, ...cilj });
+  const view = render(<Tour isPro={false} />);
+  act(() => vi.advanceTimersByTime(600));
+  return view.container.querySelector('.mt-popover');
+};
+
+it('gumbi ostaju na zaslonu i kad je cilj viši od njega', () => {
+  const el = oblacic({ top: -60, height: 1000 }, 844);
+  expect(el.style.top).toBe('');
+  expect(el.className).toContain('mt-popover-dno');
+  expect(el.querySelector('.mt-arrow')).toBeNull();
+});
+
+it('oblačić ide ispod cilja kad stane, a inače iznad njega', () => {
+  expect(oblacic({ top: 100, height: 80 }, 844).style.top).toBe('200px');
+  cleanup();
+  expect(oblacic({ top: 600, height: 200 }, 844).style.bottom).toBe('264px');
+});

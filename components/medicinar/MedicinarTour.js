@@ -35,7 +35,7 @@ function getTargetRect(id) {
   const el = document.getElementById(id)
   if (!el) return null
   const r = el.getBoundingClientRect()
-  return { top: r.top, left: r.left, width: r.width, height: r.height, viewportWidth: window.innerWidth }
+  return { top: r.top, left: r.left, width: r.width, height: r.height, viewportWidth: window.innerWidth, viewportHeight: window.innerHeight }
 }
 
 function createTargetRectStore(target) {
@@ -47,7 +47,7 @@ function createTargetRectStore(target) {
         function update() {
           const next = getTargetRect(target)
           if (next === null && rect === null) return
-          if (next && rect && ['top', 'left', 'width', 'height', 'viewportWidth'].every(key => next[key] === rect[key])) return
+          if (next && rect && ['top', 'left', 'width', 'height', 'viewportWidth', 'viewportHeight'].every(key => next[key] === rect[key])) return
           rect = next
           listener()
         }
@@ -68,6 +68,16 @@ function useTargetRect(target) {
 }
 
 const ARROW_SIZE = 12
+const POPOVER_SPACE = 260 // najveća visina oblačića s razmakom
+
+/** Oblačić mora stati na zaslon: ispod cilja, iznad njega ili uz donji rub. */
+function popoverPlacement({ top, height, viewportHeight }) {
+  const gap = ARROW_SIZE + 8
+  const below = top + height + gap
+  if (below >= 12 && below + POPOVER_SPACE <= viewportHeight) return { arrow: true, style: { top: below } }
+  if (top <= viewportHeight && top - gap >= POPOVER_SPACE) return { arrow: false, style: { bottom: viewportHeight - top + gap } }
+  return { arrow: false, className: ' mt-popover-dno' }
+}
 
 export default function MedicinarTour({ isPro }) {
   const [step, setStep] = useState(null) // null = inactive
@@ -123,12 +133,12 @@ export default function MedicinarTour({ isPro }) {
   const current = steps[step]
   const isLast = step === steps.length - 1
 
-  // Position popover below target, centred. Clamp to viewport.
+  // Centre popover on target. Clamp to viewport.
   const vpw = rect.viewportWidth
   const POPOVER_W = 300
   let popLeft = rect.left + rect.width / 2 - POPOVER_W / 2
   popLeft = Math.max(12, Math.min(popLeft, vpw - POPOVER_W - 12))
-  const popTop = rect.top + rect.height + ARROW_SIZE + 8
+  const placement = popoverPlacement(rect)
 
   // Arrow horizontal position relative to popover
   const arrowLeft = (rect.left + rect.width / 2) - popLeft - ARROW_SIZE
@@ -153,15 +163,15 @@ export default function MedicinarTour({ isPro }) {
 
       {/* Popover */}
       <div
-        className="mt-popover"
+        className={`mt-popover${placement.className ?? ''}`}
         style={{
-          top: popTop,
+          ...placement.style,
           left: popLeft,
           width: POPOVER_W,
         }}
       >
         {/* Arrow */}
-        <div className="mt-arrow" style={{ left: Math.max(12, Math.min(arrowLeft, POPOVER_W - 24)) }} />
+        {placement.arrow && <div className="mt-arrow" style={{ left: Math.max(12, Math.min(arrowLeft, POPOVER_W - 24)) }} />}
 
         {/* Step indicator */}
         <div className="mt-dots">
@@ -217,6 +227,7 @@ const TOUR_CSS = `
     box-shadow: 0 24px 60px rgba(0,0,0,.6);
     transition: top .25s, left .25s;
   }
+  .mt-popover-dno { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
   .mt-arrow {
     position: absolute; top: -${ARROW_SIZE}px;
     width: 0; height: 0;
@@ -238,7 +249,7 @@ const TOUR_CSS = `
   .mt-title { font-family: var(--fh); font-size: 15px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
   .mt-body { font-size: 13px; color: var(--muted); line-height: 1.55; margin-bottom: 14px; }
   .mt-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .mt-skip { background: none; border: none; font-size: 12px; color: var(--muted); cursor: pointer; font-family: var(--fb); padding: 0; }
+  .mt-skip { min-height: 32px; background: none; border: none; font-size: 12px; color: var(--muted); cursor: pointer; font-family: var(--fb); padding: 0; }
   .mt-skip:hover { color: var(--text); }
   .mt-btn {
     padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600;
