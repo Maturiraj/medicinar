@@ -19,6 +19,7 @@ const prazno = { predmet: 'biologija', skripte_total_chapters: 0, skripte_viewed
 const nula = { ...prazno, skripte_total_chapters: 10, vjezbe_total_attempts: 4, simulator_best_score: 0 };
 const stvarno = { ...nula, skripte_viewed_chapters: 5, skripte_mastered_chapters: 2, vjezbe_correct: 3, vjezbe_accuracy: 75, simulator_best_score: 61.4 };
 const samoVjezbe = { ...prazno, vjezbe_total_attempts: 4, vjezbe_correct: 3, vjezbe_accuracy: 75 };
+const samoSimulator = { ...prazno, simulator_best_score: 61.4 };
 
 describe('mjere', () => {
   it('razlikuju nedostatak, nulu i vrijednost', () => {
@@ -69,6 +70,8 @@ describe('prikaz', () => {
     expect(tekst(nula)).toContain('0/100');
     expect(tekst(nula)).not.toContain('Još nema podataka');
     expect(tekst(stvarno)).toContain('51/100');
+    expect(tekst(samoSimulator)).toMatch(/Samo simulator.*Najbolji simulator61%/);
+    expect(tekst(samoSimulator)).not.toContain('Napredak još nije zabilježen');
   });
 
   it('spremnost bez podataka nema postotak', () => {
@@ -90,6 +93,8 @@ describe('prikaz', () => {
     expect(tekst([prazno], [{ score_pct: null }])).not.toContain('%');
     expect(tekst([nula], [{ score_pct: 0 }])).toMatch(/Biologija0%.*Best: 0%/);
     expect(tekst([stvarno], [])).toContain('Biologija51%');
+    expect(tekst([samoSimulator], [])).toContain('Biologijanajbolji simulator 61%');
+    expect(tekst([{ ...samoSimulator, simulator_best_score: 0 }], [])).toContain('Biologijanajbolji simulator 0%');
   });
 
   it('rang postoji samo uz stvarni rezultat', async () => {

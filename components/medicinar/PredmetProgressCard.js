@@ -24,7 +24,7 @@ export default function PredmetProgressCard({ predmet, data, color }) {
     weak: '#fb923c',
     none: 'var(--muted)',
   }[level]
-  const levelLabel = {
+  const levelLabel = overall === null && m.simulator !== null ? 'Samo simulator' : {
     strong: 'Solidno',
     medium: 'Napreduj',
     weak: 'Slabije',
@@ -71,7 +71,7 @@ export default function PredmetProgressCard({ predmet, data, color }) {
         )}
       </div>
 
-      {overall === null && (
+      {overall === null && m.simulator === null && (
         <div style={{
           marginTop: 12, padding: '8px 10px', borderRadius: 8,
           background: 'rgba(255,255,255,.03)', border: '1px solid var(--bdr)',

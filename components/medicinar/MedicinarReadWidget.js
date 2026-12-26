@@ -139,23 +139,17 @@ export default function MedicinarReadWidget({ data, linkId, onRemove }) {
               </div>
               <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>{studij.fak_short}</div>
             </div>
-            {spremnostUkljucena() && (
+            {spremnostUkljucena() && puttingRate !== null && (
               <div style={{ textAlign: 'right', flexShrink: 0 }}>
                 <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 2 }}>
                   Spremnost za prijemni
                 </div>
-                {puttingRate === null ? (
-                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>Još nema podataka</div>
-                ) : (
-                  <>
                 <div style={{ fontFamily: 'var(--fh)', fontSize: 30, fontWeight: 900, letterSpacing: '-.03em', color: rateColor, lineHeight: 1 }}>
                   {puttingRate}<span style={{ fontSize: 14, fontWeight: 500, color: 'var(--muted)' }}>%</span>
                 </div>
                 <div style={{ fontSize: 9.5, color: 'var(--muted)', marginTop: 2 }}>
                   mjera napretka, ne vjerojatnost upisa
                 </div>
-                  </>
-                )}
               </div>
             )}
           </div>
@@ -180,7 +174,7 @@ export default function MedicinarReadWidget({ data, linkId, onRemove }) {
               const meta = PRED_META[key] || { ic: '📘', color: 'var(--muted)' }
               const pData = progress.find(p => p.predmet === key)
               const overall = ukupnoPredmeta(pData)
-              const { gradivo, vjezbe } = mjere(pData)
+              const { gradivo, vjezbe, simulator } = mjere(pData)
 
               return (
                 <div key={key}>
@@ -188,7 +182,7 @@ export default function MedicinarReadWidget({ data, linkId, onRemove }) {
                     <span style={{ fontSize: 13, width: 20, textAlign: 'center', flexShrink: 0 }}>{meta.ic}</span>
                     <span style={{ fontSize: 11.5, fontWeight: 600, minWidth: 76, color: 'var(--text)' }}>{predmetName}</span>
                     {overall === null ? (
-                      <span style={{ flex: 1, fontSize: 11, color: 'var(--muted)', textAlign: 'right' }}>{NEMA_PODATAKA}</span>
+                      <span style={{ flex: 1, fontSize: 11, color: 'var(--muted)', textAlign: 'right' }}>{simulator === null ? NEMA_PODATAKA : `najbolji simulator ${simulator}%`}</span>
                     ) : (
                     <>
                     <div style={{ flex: 1, display: 'flex', gap: 3 }}>
