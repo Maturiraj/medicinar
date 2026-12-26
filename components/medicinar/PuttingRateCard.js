@@ -4,7 +4,7 @@ import { PAYWALL_COPY } from '@/lib/ab/paywallVariant'
 import { usePaywallVariant } from '@/lib/ab/usePaywallVariant'
 
 /**
- * Crude ali stvarno informativan estimator vjerojatnosti upisa.
+ * Mjera spremnosti za prijemni na temelju napretka. Nije vjerojatnost upisa.
  * Formula:
  *   base = weighted avg (coverage 20%, mastery 25%, vjezbe 25%, sim 30%)
  *   gap = (prag_2025 - estimated_bodovi) / 1000
@@ -53,7 +53,7 @@ export default function PuttingRateCard({ studij, progress, isPro }) {
       }}>
         <div style={{filter:'blur(5px)',pointerEvents:'none',userSelect:'none',opacity:.6}}>
           <div style={{fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',color:'var(--muted)',marginBottom:10}}>
-            📊 Vjerojatnost upisa
+            📊 Spremnost za prijemni
           </div>
           <div style={{fontFamily:'var(--fh)',fontSize:44,fontWeight:900,color:'var(--blue)',letterSpacing:'-.02em'}}>
             ••%
@@ -89,7 +89,7 @@ export default function PuttingRateCard({ studij, progress, isPro }) {
     return (
       <section style={{padding:'18px 20px',borderRadius:14,background:'var(--s1)',border:'1px solid var(--bdr)'}}>
         <div style={{fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',color:'var(--muted)',marginBottom:10}}>
-          📊 Vjerojatnost upisa
+          📊 Spremnost za prijemni
         </div>
         <div style={{fontSize:12,color:'var(--muted)',textAlign:'center',padding:'16px 0',lineHeight:1.6}}>
           Počni rješavati zadatke da vidimo procjenu.
@@ -108,7 +108,7 @@ export default function PuttingRateCard({ studij, progress, isPro }) {
       border:`1px solid ${color}33`,
     }}>
       <div style={{fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',color:'var(--muted)',marginBottom:14}}>
-        📊 Vjerojatnost upisa
+        📊 Spremnost za prijemni
       </div>
       <div style={{display:'flex',alignItems:'flex-end',gap:12,marginBottom:10}}>
         <div style={{fontFamily:'var(--fh)',fontSize:48,fontWeight:900,color:color,letterSpacing:'-.03em',lineHeight:1}}>
@@ -128,14 +128,14 @@ export default function PuttingRateCard({ studij, progress, isPro }) {
       </div>
 
       <div style={{fontSize:11,color:'var(--muted)',lineHeight:1.5}}>
-        Procjena bazirana na tvom progressu i povijesnim pragovima {studij.fak_short}. Broj se ažurira kako učiš.
+        Na temelju zabilježenog napretka u učenju.
       </div>
 
       <div style={{
         marginTop:12,paddingTop:12,borderTop:'1px solid rgba(255,255,255,.05)',
         fontSize:10,color:'var(--muted)',lineHeight:1.5,
       }}>
-        ⚠ Ovo je motivacijska procjena, ne garancija. Stvarni upis ovisi o rezultatu prijemnog, konkurenciji i drugim faktorima.
+        Ovo je mjera napretka, ne vjerojatnost upisa.
       </div>
     </section>
   )
